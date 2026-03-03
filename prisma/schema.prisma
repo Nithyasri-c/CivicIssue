@@ -1,0 +1,86 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  CITIZEN
+  WORKER
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role     @default(CITIZEN)
+  phone     String?
+  address   String?
+  avatar    String?
+  isActive  Boolean  @default(true)
+  
+  // Points & Gamification
+  points          Int      @default(0)
+  issuesReported  Int      @default(0)
+  issuesResolved  Int      @default(0)
+  level           Int      @default(1)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  reportedIssues  Issue[]       @relation("ReportedBy")
+  assignedIssues  Issue[]       @relation("AssignedTo")
+  feedbacks       Feedback[]
+}
+
+model Issue {
+  id          String      @id @default(cuid())
+  title       String
+  description String
+  category    String      // Water, Electricity, Roads, Sanitation, Other
+  status      String      @default("Pending") // Pending, In Progress, Resolved, Closed
+  priority    String      @default("Normal") // Low, Normal, High, Urgent
+  photoUrl    String?
+  location    String?
+  latitude    Float?
+  longitude   Float?
+  
+  // Points awarded for this issue
+  pointsAwarded  Int      @default(0)
+  
+  // Relations
+  reporterId     String
+  reporter       User        @relation("ReportedBy", fields: [reporterId], references: [id])
+  assignedToId   String?
+  assignedTo     User?       @relation("AssignedTo", fields: [assignedToId], references: [id])
+  
+  // Worker proof
+  workerNotes    String?
+  proofPhotoUrl  String?
+  completedAt    DateTime?
+  
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  feedbacks   Feedback[]
+}
+
+model Feedback {
+  id          String   @id @default(cuid())
+  rating      Int      // 1-5 stars
+  comment     String?
+  issueId     String?
+  issue       Issue?   @relation(fields: [issueId], references: [id])
+  userId      String?
+  user        User?    @relation(fields: [userId], references: [id])
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
